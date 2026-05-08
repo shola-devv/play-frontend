@@ -1,59 +1,92 @@
 'use client'
 
-import {
-  doABI,
-  doAddress,
- 
-} from "@/do";
+import { doABI, doAddress } from "@/constants/do";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import Head from "next/head";
 import { useEffect, useState } from "react";
-import { formatEther } from "viem/utils";
-import { useAccount, useBalance, useContractRead } from "wagmi";
-import { readContract, waitForTransaction, writeContract } from "wagmi/actions";
-import { getConfig } from "wagmi";
+import { useAccount, useContractRead } from "wagmi";
+import { writeContract, waitForTransaction } from "wagmi/actions";
 import { Inter } from "next/font/google";
+import { useConfig } from "wagmi";
+import { waitForTransactionReceipt } from "wagmi/actions";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-});
-
-
+const inter = Inter({ subsets: ["latin"], display: "swap" });
 
 export default function Home(): JSX.Element | null {
   const { address, isConnected } = useAccount();
-
   const [isMounted, setIsMounted] = useState<boolean>(false);
-  
-  const [names, setNames] = useState<string>("");
+  const [nameInput, setNameInput] = useState<string>("");
+  const [blessingInput, setBlessingInput] = useState<string>("");
+  const [index, setIndex] = useState<number>(0);
 
-  names = useContractRead({
+  const Config = useConfig()
+  // ✅ READ — useContractRead (hook, runs automatically)
+  // getName takes a uint8 index argument
+  const { data: nameAtIndex, isLoading: nameLoading, refetch: refetchName } = useContractRead({
     abi: doABI,
     address: doAddress,
     functionName: "getName",
+    args: [index],          // uint8 index — must be passed as args array
+    enabled: true,          // set to false to disable auto-fetch
   });
 
-  console.log(names);
+  // ✅ READ — getBlessings (no args)
+  const { data: blessings, refetch: refetchBlessings } = useContractRead({
+    abi: doABI,
+    address: doAddress,
+    functionName: "getBlessings",
+  });
 
- 
+  // ✅ READ — getRandomly (no args)
+  const { data: randomPair } = useContractRead({
+    abi: doABI,
+    address: doAddress,
+    functionName: "getRandomly",
+  });
 
-  async function setNamesArray (): Promise<Proposal | undefined> {
+  console.log("nameAtIndex:", nameAtIndex);      // string
+  console.log("blessings:", blessings);          // string[]
+  console.log("randomPair:", randomPair);        // [string, string]
+
+  // ✅ WRITE — setNamesArray
+  async function handleSetName(): Promise<void> {
     try {
-      console.log("tching proposal with id:", id);
-     
-      
-  
+      const  hash  = await writeContract(Config, {
+        abi: doABI,
+        address: doAddress,
+        functionName: "setNamesArray",
+        args: [nameInput],   // string memory name
+      });
 
-      return {};
-     }  catch (error) {
+      console.log("tx hash:", hash);
+      await waitForTransactionReceipt(Config, { hash });
+      console.log("setNamesArray confirmed!");
+     alert('done')
+      refetchName();         // optionally refresh read after write
+    } catch (error) {
       console.error(error);
       window.alert(error);
     }
   }
 
-  
-   
+  // ✅ WRITE — sendIntoBlessings
+  async function handleSendBlessing(): Promise<void> {
+    try {
+      const  hash  = await writeContract(Config, {
+        abi: doABI,
+        address: doAddress,
+        functionName: "sendIntoBlessings",
+        args: [blessingInput],  // string memory blessing
+      });
+
+      await waitForTransactionReceipt(Config, { hash });
+      console.log("sendIntoBlessings confirmed!");
+      alert('done')
+      refetchBlessings();
+    } catch (error) {
+      console.error(error);
+      window.alert(error);
+    }
+  }
 
   useEffect(() => {
     setIsMounted(true);
@@ -68,10 +101,22 @@ export default function Home(): JSX.Element | null {
       </div>
     );
 
-   return (
+  return (
     <div className={inter.className}>
-      </div>
-     )
-     
-     }
-    
+      <ConnectButton />
+
+      {/* Read result */}
+      <p>Name at index {index}: {nameLoading ? "loading..." : (nameAtIndex as string) ?? "none"}</p>
+      <p>Random pair: {randomPair ? `${(randomPair as string[])[0]} / ${(randomPair as string[])[1]}` : "—"}</p>
+
+      {/* Write: set name */}
+      <input value={nameInput} onChange={e => setNameInput(e.target.value)} placeholder="Enter name" />
+      <button onClick={handleSetName}>Set Name</button>
+
+      {/* Write: send blessing */}
+      <input value={blessingInput} onChange={e => setBlessingInput(e.target.value)} placeholder="Enter blessing" />
+      <button onClick={handleSendBlessing}>Send Blessing</button>
+     <p>{`${nameAtIndex as strring} is ${blessings}`} </p>
+    </div>
+  );
+}

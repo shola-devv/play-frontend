@@ -1,4 +1,4 @@
-export const doAddress = 0x16901E31B53eBf59ebDAdf73764c921918563470;
+export const doAddress = "0x16901E31B53eBf59ebDAdf73764c921918563470" as const;
 
 export const doABI = [
 	{
