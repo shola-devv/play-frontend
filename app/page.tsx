@@ -94,16 +94,69 @@ export default function Home(): JSX.Element | null {
 
   if (!isMounted) return null;
 
-  if (!isConnected)
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <ConnectButton />
-      </div>
-    );
+  // AFTER
+if (!isConnected)
+  return (
+    <div className="flex justify-center items-center min-h-screen">
+      <ConnectButton.Custom>
+        {({ openConnectModal, isConnecting, mounted }) => (
+          <button
+            onClick={openConnectModal}
+            disabled={isConnecting || !mounted}
+            style={{
+              background: "#000",
+              color: "#fff",
+              padding: "12px 24px",
+              borderRadius: "8px",
+              border: "none",
+              cursor: "pointer",
+              fontSize: "16px",
+            }}
+          >
+            {isConnecting ? "Connecting..." : "Connect Wallet"}
+          </button>
+        )}
+      </ConnectButton.Custom>
+    </div>
+  );
 
   return (
     <div className={inter.className}>
-      <ConnectButton />
+       <ConnectButton.Custom>
+      {({ account, chain, openAccountModal, openChainModal, mounted }) => {
+        if (!mounted || !account || !chain) return null;
+        return (
+          <div style={{ display: "flex", gap: "10px", padding: "16px" }}>
+            <button
+              onClick={openChainModal}
+              style={{
+                background: "#f0f0f0",
+                border: "1px solid #ddd",
+                borderRadius: "8px",
+                padding: "8px 14px",
+                cursor: "pointer",
+              }}
+            >
+              {chain.name}
+            </button>
+
+            <button
+              onClick={openAccountModal}
+              style={{
+                background: "#000",
+                color: "#fff",
+                border: "none",
+                borderRadius: "8px",
+                padding: "8px 14px",
+                cursor: "pointer",
+              }}
+            >
+              {account.displayName} · {account.displayBalance}
+            </button>
+          </div>
+        );
+      }}
+    </ConnectButton.Custom>
 
       {/* Read result */}
       <p>Name at index {index}: {nameLoading ? "loading..." : (nameAtIndex as string) ?? "none"}</p>
@@ -116,7 +169,7 @@ export default function Home(): JSX.Element | null {
       {/* Write: send blessing */}
       <input value={blessingInput} onChange={e => setBlessingInput(e.target.value)} placeholder="Enter blessing" />
       <button onClick={handleSendBlessing}>Send Blessing</button>
-     <p>{`${nameAtIndex as strring} is ${blessings}`} </p>
+     <p>{`${nameAtIndex as string} is ${blessings}`} </p>
     </div>
   );
 }
